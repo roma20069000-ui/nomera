@@ -7,3 +7,18 @@
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .print-tools{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 0 0}.print-tools .print-btn{width:auto;padding:7px 0;white-space:nowrap}.print-select{border:1px solid #dfe5f0;background:#f8faff;color:#63738e;border-radius:8px;font-size:10px;font-weight:700;outline:0;padding:7px 9px;min-width:0}.print-select:focus{border-color:#5064cd}.print-tools .print-btn .icon{width:16px;height:16px}
+
+/* Контрастная сетка таблицы участников */
+.table-scroll{border:1px solid #8795ad;background:#fff}
+.entries-table th,.entries-table td{border-right:1px solid #8795ad;border-bottom:1px solid #8795ad}
+.entries-table th:last-child,.entries-table td:last-child{border-right:0}
+.entries-table th{background:#dce5f5;color:#243750;font-size:11px;font-weight:800}
+.entries-table td{background:#fff}
+.entries-table tr.selected td{background:#e8efff}
+.entries-table tr:not(.selected):hover td{background:#f0f4fb}
+.entries-table td.index{color:#334765;font-size:12px;font-weight:700}
+.entries-table input{color:#162338;font-size:13px;font-weight:650}
+.entries-table input:focus{background:#fff;border-color:#354fc1;box-shadow:0 0 0 1px #354fc1}
+.entries-table .remove-row{color:#536681}
+.table-actions .text-action#clearRows{color:#536681}
+@media(max-width:540px){.entries-table input{font-size:12px}.entries-table th{font-size:10px}}
