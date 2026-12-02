@@ -1,0 +1,10 @@
+Title Номерная — конструктор стартовых номеров Canvas pixel 255,255,255,255
+TABLE 1
+single download 3544_Белоножкина_Валерия.png
+A4 download 3544_Белоножкина_Валерия_А4_2шт.png
+TABLE after upload 3 count 3
+ZIP download НОМЕРА_3_шт.zip
+custom size 1 417 × 936 px
+XLSX rows 2 values ['7082', 'Тестовая', 'Екатерина']
+JS errors: []
+Mobile page scroll width 375 viewport 375 errors []

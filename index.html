@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1244">
+  <meta name="description" content="Конструктор стартовых номеров по оригинальному шаблону Photoshop. PNG, массовый экспорт, печать и А4 с двумя номерами.">
+  <title>Номерная — конструктор стартовых номеров</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/jszip.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="svg-icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h.01"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M3 16v4h18v-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.6 2.6 0 1 1 4.2 2c-1.1.8-1.8 1.4-1.8 2.6M12 17.5h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m5 12 14 0m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1 6M3 4v7h7"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-emblem">N<span>°</span></div><div class="brand-copy"><strong>Номерная</strong><small>Мастерская стартовых номеров</small></div></div>
+      <div class="topbar-right"><span class="top-status"><span class="status-dot"></span> Готово к печати</span><button class="help-btn" id="showHelp" type="button"><svg class="icon"><use href="#i-help"/></svg><span>Как пользоваться</span></button></div>
+    </header>
+
+    <main class="layout">
+      <section class="workspace" aria-label="Редактор номеров">
+        <div class="intro"><div class="eyebrow">КОНСТРУКТОР ПО ВАШЕМУ ШАБЛОНУ</div><h1>Номера участников<br><span>без лишней работы.</span></h1><p>Введите данные вручную или загрузите список — готовые PNG можно сразу скачать и распечатать.</p></div>
+
+        <div class="section-card editor-card">
+          <div class="switcher" role="tablist" aria-label="Режим работы">
+            <button type="button" class="switcher-btn active" id="singleTab" role="tab" aria-selected="true" aria-controls="singlePanel"><svg class="icon"><use href="#i-file"/></svg>Один номер</button>
+            <button type="button" class="switcher-btn" id="batchTab" role="tab" aria-selected="false" aria-controls="batchPanel"><svg class="icon"><use href="#i-layers"/></svg>Целый список <span class="counter" id="rowBadge">0</span></button>
+          </div>
+          <div id="singlePanel" role="tabpanel" aria-labelledby="singleTab">
+            <div class="card-head"><div><div class="section-kicker">ШАГ 1</div><h2>Данные участника</h2></div><span class="card-decoration">01 / 02</span></div>
+            <div class="field"><label for="singleNumber">Стартовый номер</label><input id="singleNumber" class="input number-input" type="text" inputmode="numeric" autocomplete="off" value="3544" maxlength="12" spellcheck="false" placeholder="Например, 3544"></div>
+            <div class="field-grid"><div class="field"><label for="singleSurname">Фамилия</label><input id="singleSurname" class="input" type="text" autocomplete="off" value="Белоножкина" maxlength="90" placeholder="Фамилия"></div><div class="field"><label for="singleName">Имя</label><input id="singleName" class="input" type="text" autocomplete="off" value="Валерия" maxlength="90" placeholder="Имя"></div></div>
+            <div class="helper-note"><svg class="icon"><use href="#i-check"/></svg>Фамилия и имя автоматически подгоняются по ширине плашки.</div>
+          </div>
+
+          <div id="batchPanel" role="tabpanel" aria-labelledby="batchTab" hidden>
+            <div class="card-head"><div><div class="section-kicker">ШАГ 1</div><h2>Список участников</h2></div><span class="card-decoration" id="batchTotal">0 строк</span></div>
+            <label id="fileDrop" for="fileInput" class="drop-zone"><span class="upload-icon"><svg class="icon"><use href="#i-upload"/></svg></span><strong>Перетащите список сюда</strong><span>или <u>выберите файл</u> на компьютере</span><small>Excel .xlsx, CSV, TXT, TSV · первая строка может содержать заголовки</small></label>
+            <input id="fileInput" class="visually-hidden" type="file" accept=".xlsx,.csv,.txt,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain">
+            <div class="table-toolbar"><div class="table-title">Таблица номеров <span id="rowsCount">0</span></div><div class="table-actions"><button class="text-action" id="pasteToggle" type="button">Вставить текст</button><button class="text-action" id="clearRows" type="button">Очистить</button></div></div>
+            <div id="pastePanel" class="paste-panel" hidden><label for="pasteText">Вставьте строки в формате «номер; фамилия; имя»</label><textarea class="input" id="pasteText" rows="4" spellcheck="false" placeholder="3544; Белоножкина; Валерия&#10;4650; Пинчук; Максим"></textarea><div class="paste-actions"><button id="pasteCancel" class="btn btn-outline btn-small" type="button">Отмена</button><button id="pasteApply" class="btn btn-dark btn-small" type="button">Добавить в таблицу</button></div></div>
+            <div class="table-scroll"><table class="entries-table"><thead><tr><th class="index-col">№</th><th class="bib-col">Номер</th><th>Фамилия</th><th>Имя</th><th class="delete-col"><span class="visually-hidden">Удаление</span></th></tr></thead><tbody id="entriesBody"></tbody></table></div>
+            <button class="add-row" id="addRow" type="button"><svg class="icon"><use href="#i-plus"/></svg>Добавить строку</button>
+            <p class="table-caption">Нажмите на строку, чтобы увидеть её номер справа. Поля можно редактировать прямо в таблице.</p>
+          </div>
+        </div>
+
+        <div class="section-card settings-card">
+          <div class="card-head compact"><div><div class="section-kicker">ШАГ 2</div><h2>Размер и сохранение</h2></div><span class="card-decoration">02 / 02</span></div>
+          <div class="field"><label for="sizePreset">Размер одного номера</label><select class="input select" id="sizePreset"><option value="original">Оригинал · 909 × 600 px</option><option value="double">Увеличенный · 1818 × 1200 px</option><option value="print100">Для печати · ширина 100 мм</option><option value="print150">Для печати · ширина 150 мм</option><option value="custom">Свой размер…</option></select></div>
+          <div id="customControls" class="custom-controls" hidden>
+            <div class="field-grid three-cols"><div class="field"><label for="customWidth">Ширина</label><input class="input" id="customWidth" type="number" min="1" max="15000" step="0.01" value="150"></div><div class="field"><label for="customHeight">Высота</label><input class="input" id="customHeight" type="number" min="1" max="15000" step="0.01" value="99.01"></div><div class="field"><label for="customUnit">Единицы</label><select class="input select" id="customUnit"><option value="mm">мм</option><option value="px">px</option></select></div></div>
+            <label class="checkbox-label"><input id="lockRatio" type="checkbox" checked> <span>Сохранять пропорции шаблона</span></label>
+          </div>
+          <div class="setting-footer"><div class="field dpi-field"><label for="dpiSelect">Разрешение для печати</label><select class="input select" id="dpiSelect"><option value="150">150 DPI</option><option value="240">240 DPI (как PSD)</option><option value="300" selected>300 DPI</option><option value="600">600 DPI</option></select></div><div class="output-info"><small>Итоговый PNG</small><strong id="outputDimension">909 × 600 px</strong></div></div>
+          <div class="field"><label for="a4LayoutMode">Режим листа А4</label><select class="input select" id="a4LayoutMode"><option value="duplicate">2 одинаковых номера одного участника</option><option value="pair">2 разных участника на одном листе</option></select><small class="field-note">Во вкладке «Целый список» можно автоматически упаковать двух участников на один лист для экономии бумаги.</small></div>
+          <div class="a4-explain"><span class="a4-mini"><span></span><span></span></span><div><strong>Экспорт А4</strong><span>Отдельная кнопка сохраняет лист 210 × 297 мм, 300 DPI. Для списка поддерживается упаковка по два разных номера на один лист.</span></div></div>
+        </div>
+        <div class="privacy-line"><svg class="icon"><use href="#i-check"/></svg>Данные и изображения обрабатываются в вашем браузере, без отправки списков на сервер.</div>
+      </section>
+
+      <aside class="preview-area" aria-label="Предпросмотр и выгрузка">
+        <div class="preview-card">
+          <div class="preview-top"><div><span class="live-dot"></span><strong>Предпросмотр</strong><span class="preview-sub" id="previewLabel">Один номер</span></div><span class="scale-label">ОРИГИНАЛЬНЫЙ МАКЕТ</span></div>
+          <div id="previewStage" class="preview-stage"><div class="preview-frame"><canvas id="previewCanvas" width="909" height="600" role="img" aria-label="Предварительный вид номера"></canvas></div></div>
+          <div class="preview-meta"><span><svg class="icon"><use href="#i-check"/></svg><span id="templateState">Шаблон загружен</span></span><span>Пропорции 909:600</span></div>
+          <div id="previewEntryInfo" class="preview-entry-info" hidden><span>Предпросмотр строки <strong id="previewRowNumber">1</strong></span><div><button id="prevRow" type="button" aria-label="Предыдущий участник">‹</button><button id="nextRow" type="button" aria-label="Следующий участник">›</button></div></div>
+          <div class="download-group"><button class="btn btn-primary" type="button" id="downloadMain"><svg class="icon"><use href="#i-download"/></svg><span id="downloadMainText">Скачать PNG</span><svg class="icon icon-tail"><use href="#i-arrow"/></svg></button><button class="btn btn-back" type="button" id="downloadA4"><span class="back-icon"><span></span><span></span></span><span id="downloadA4Text">На спину <small>2 номера на А4</small></span><svg class="icon icon-tail"><use href="#i-download"/></svg></button></div>
+          <div class="print-tools"><button class="print-btn" type="button" id="printBtn"><svg class="icon"><use href="#i-printer"/></svg>Распечатать</button><select id="printLayout" class="print-select" aria-label="Количество номеров на листе"><option value="one">1 номер на А4</option><option value="two">2 номера на А4</option></select></div>
+          <div id="progressWrap" class="progress-wrap" hidden><div class="progress-head"><strong id="progressLabel">Создание PNG…</strong><button id="cancelBatch" type="button">Отменить</button></div><div class="progress-track"><div id="progressFill"></div></div><span class="progress-detail" id="progressDetail"></span></div>
+          <div class="preview-bottom-note"><svg class="icon"><use href="#i-help"/></svg>Кнопка «На спину» сохраняет лист А4; для списка можно выбрать два одинаковых или два разных номера на одном листе.</div>
+        </div>
+        <div class="source-note"><span class="source-icon">Ps</span><div><strong>Оформление из вашего PSD</strong><span>Фон и флаг — исходные. Шрифт макета — Impact. При отсутствии Impact используется максимально близкая доступная замена.</span><button id="fontToggle" class="font-link" type="button">Подключить свой Impact (.ttf / .otf)</button><input id="fontInput" class="visually-hidden" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf"></div></div>
+      </aside>
+    </main>
+    <footer class="footer"><span>НОМЕРНАЯ • Конструктор стартовых номеров</span><span>Шаблон 909 × 600 px</span></footer>
+  </div>
+
+  <dialog id="helpDialog" class="help-dialog"><div class="dialog-head"><h2>Как пользоваться</h2><button id="closeHelp" type="button" aria-label="Закрыть"><svg class="icon"><use href="#i-x"/></svg></button></div><div class="help-content"><p><strong>Один номер.</strong> Введите номер, фамилию и имя. Макет обновится сразу. Выберите размер и нажмите «Скачать PNG» или «Распечатать».</p><p><strong>Целый список.</strong> Откройте вкладку «Целый список», загрузите файл Excel (.xlsx), CSV или TXT, либо заполните таблицу вручную. Нажмите «Скачать ZIP» — внутри будет отдельный PNG на каждого участника.</p><p><strong>На спину.</strong> Кнопка подготовит отдельный PNG формата А4 (210 × 297 мм, 300 DPI). В режиме одного номера это лист с двумя одинаковыми экземплярами одного участника. В режиме списка можно выбрать: либо два одинаковых номера одного участника, либо двух разных участников на одном листе.</p><p><strong>Файлы списков.</strong> Рекомендуемые колонки: «Номер», «Фамилия», «Имя». Допустима также колонка «ФИО». Пример файла есть в архиве проекта.</p><p><strong>Точный шрифт.</strong> В PSD указан Impact. На устройствах, где он установлен, используется оригинальное семейство; при необходимости можно подключить лицензированный файл шрифта с вашего компьютера.</p></div><button class="btn btn-primary dialog-close" id="dialogGotIt" type="button">Понятно</button></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
