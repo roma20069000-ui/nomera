@@ -8,11 +8,16 @@
   const A4_DPI = 300;
   const A4_W = Math.round(210 / 25.4 * A4_DPI);
   const A4_H = Math.round(297 / 25.4 * A4_DPI);
-  const STORE_KEY = 'nomernaya-draft-v1';
+  const PREVIEW_A4_W = 1240;
+  const PREVIEW_A4_H = 1754;
+  const STORE_KEY = 'nomernaya-draft-v2';
   const $ = (id) => document.getElementById(id);
   const assets = {};
   const state = {
-    mode: 'single', single: {number: '3544', surname: 'Белоножкина', name: 'Валерия'},
+    mode: 'double',
+    single: {number: '3544', surname: 'Белоножкина', name: 'Валерия'},
+    doubleTop: {number: '3544', surname: 'Белоножкина', name: 'Валерия'},
+    doubleBottom: {number: '4650', surname: 'Пинчук', name: 'Максим'},
     rows: [{number: '', surname: '', name: ''}], selectedRow: 0,
     fontFamily: 'Impact, Anton, "Roboto Condensed", "DejaVu Sans Condensed", sans-serif', fontWeight: 'normal', customFont: false,
     busy: false, cancel: false, cachedPreview: null
@@ -34,8 +39,15 @@
   function displayName(person) { return normalize(`${person.surname || ''} ${person.name || ''}`).toLocaleUpperCase('ru-RU'); }
   function isComplete(row) { return Boolean(normalize(row.number) && (normalize(row.surname) || normalize(row.name))); }
   function cleanPerson(p) { return {number: normalize(p.number), surname: normalize(p.surname), name: normalize(p.name)}; }
-  function currentPerson() { return state.mode === 'single' ? state.single : (state.rows[state.selectedRow] || {number:'', surname:'', name:''}); }
-
+  function mirrorEnabled() { return Boolean($('mirrorToggle')?.checked); }
+  function doublePersons() { return [cleanPerson(state.doubleTop), cleanPerson(state.doubleBottom)]; }
+  function currentBatchPair() {
+    const rows = state.rows.map(cleanPerson).filter(isComplete);
+    const start = Math.floor(state.selectedRow / 2) * 2;
+    const first = rows[start] || rows[0] || {number:'', surname:'', name:''};
+    const second = rows[start + 1] || {number:'', surname:'', name:''};
+    return [first, second, start];
+  }
   function loadAsset(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -176,31 +188,59 @@
   function renderPreview() {
     const c = $('previewCanvas');
     if (!c) return;
+    const showSheet = state.mode !== 'single';
+    c.width = showSheet ? PREVIEW_A4_W : W;
+    c.height = showSheet ? PREVIEW_A4_H : H;
+    c.style.aspectRatio = `${c.width} / ${c.height}`;
     const ctx = c.getContext('2d', {alpha: false});
     if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    drawBadge(ctx, currentPerson(), 0, 0, W, H);
-    $('previewLabel').textContent = state.mode === 'single' ? 'Один номер' : 'Из списка';
+    ctx.clearRect(0, 0, c.width, c.height);
+    const paint = () => {
+      if (state.mode === 'single') {
+        drawBadge(ctx, cleanPerson(state.single), 0, 0, W, H);
+      } else if (state.mode === 'double') {
+        const [top, bottom] = doublePersons();
+        const sheet = createA4Canvas(top, bottom);
+        ctx.drawImage(sheet, 0, 0, c.width, c.height);
+      } else {
+        const [top, bottom] = currentBatchPair();
+        const sheet = createA4Canvas(top, isComplete(bottom) ? bottom : {number:'',surname:'',name:''});
+        ctx.drawImage(sheet, 0, 0, c.width, c.height);
+      }
+    };
+    if (mirrorEnabled()) {
+      ctx.save();
+      ctx.translate(c.width, 0);
+      ctx.scale(-1, 1);
+      paint();
+      ctx.restore();
+    } else paint();
+    $('previewLabel').textContent = state.mode === 'double' ? 'Два номера' : (state.mode === 'batch' ? 'Список · лист А4' : 'Одиночный');
     $('previewEntryInfo').hidden = state.mode !== 'batch';
-    $('previewRowNumber').textContent = String(state.selectedRow + 1);
+    $('previewRowNumber').textContent = state.mode === 'batch' ? String(Math.floor(state.selectedRow / 2) * 2 + 1) : String(state.selectedRow + 1);
     $('prevRow').disabled = state.selectedRow <= 0;
-    $('nextRow').disabled = state.selectedRow >= state.rows.length - 1;
+    $('nextRow').disabled = state.selectedRow >= Math.max(0, state.rows.length - 1);
   }
 
   function modeChange(mode) {
     if (state.busy) return;
     state.mode = mode;
-    const batch = mode === 'batch';
-    $('singlePanel').hidden = batch;
-    $('batchPanel').hidden = !batch;
-    $('singleTab').classList.toggle('active', !batch);
-    $('batchTab').classList.toggle('active', batch);
-    $('singleTab').setAttribute('aria-selected', String(!batch));
-    $('batchTab').setAttribute('aria-selected', String(batch));
-    $('downloadMainText').textContent = batch ? 'Скачать ZIP · все PNG' : 'Скачать PNG';
-    $('downloadA4Text').innerHTML = batch ? 'На спину <small>ZIP · листы А4</small>' : 'На спину <small>лист А4</small>';
-    $('a4LayoutMode').disabled = !batch;
-    $('a4LayoutMode').title = batch ? '' : 'Для одного номера создаётся лист с двумя одинаковыми экземплярами.';
+    const isDouble = mode === 'double';
+    const isBatch = mode === 'batch';
+    const isSingle = mode === 'single';
+    $('doublePanel').hidden = !isDouble;
+    $('batchPanel').hidden = !isBatch;
+    $('singlePanel').hidden = !isSingle;
+    $('doubleTab').classList.toggle('active', isDouble);
+    $('batchTab').classList.toggle('active', isBatch);
+    $('singleTab').classList.toggle('active', isSingle);
+    $('doubleTab').setAttribute('aria-selected', String(isDouble));
+    $('batchTab').setAttribute('aria-selected', String(isBatch));
+    $('singleTab').setAttribute('aria-selected', String(isSingle));
+    $('downloadMainText').textContent = isBatch ? 'Скачать ZIP · листы А4' : (isDouble ? 'Скачать PNG · А4' : 'Скачать PNG');
+    $('singleSizeControls').hidden = !isSingle;
+    $('sheetModeNote').hidden = isSingle;
+    updateDimensions();
     queuePreview();
     scheduleSave();
   }
@@ -457,8 +497,16 @@
   }
 
   function updateDimensions() {
+    const isSingle = state.mode === 'single';
     const custom = $('sizePreset').value === 'custom';
-    $('customControls').hidden = !custom;
+    $('customControls').hidden = !isSingle || !custom;
+    if (!isSingle) {
+      $('outputDimension').textContent = `${A4_W.toLocaleString('ru-RU')} × ${A4_H.toLocaleString('ru-RU')} px`;
+      $('outputDimension').title = 'Лист А4, 300 DPI';
+      $('outputDimension').style.color = '';
+      scheduleSave();
+      return;
+    }
     try {
       const {width,height,dpi} = sizeSettings();
       $('outputDimension').textContent = `${width.toLocaleString('ru-RU')} × ${height.toLocaleString('ru-RU')} px`;
@@ -557,9 +605,28 @@
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
+  function applyMirrorIfNeeded(sourceCanvas) {
+    if (!mirrorEnabled()) return sourceCanvas;
+    const c = document.createElement('canvas');
+    c.width = sourceCanvas.width;
+    c.height = sourceCanvas.height;
+    const ctx = c.getContext('2d', {alpha:false});
+    if (!ctx) throw new Error('В браузере недоступен Canvas 2D.');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sourceCanvas, 0, 0);
+    return c;
+  }
+  function remindMirrorIfNeeded(savedWhat = 'Файл сохранён') {
+    if (!mirrorEnabled()) toast(`${savedWhat}. Внимание: сохранено без зеркалирования.`, true);
+    else toast(savedWhat + '.');
+  }
+
   function setBusy(busy) {
     state.busy = busy;
-    for (const id of ['downloadMain','downloadA4','printBtn']) $(id).disabled = busy;
+    $('downloadMain').disabled = busy;
     $('progressWrap').hidden = !busy;
     $('progressFill').style.width = '0%';
     $('progressLabel').textContent = 'Создание PNG…';
@@ -571,101 +638,97 @@
     if (detail) $('progressDetail').textContent = detail;
   }
 
-  async function exportSingle(back = false) {
+  async function exportSingle() {
     const person = cleanPerson(state.single);
     if (!isComplete(person)) { toast('Заполните стартовый номер и фамилию или имя.', true); return; }
     try {
       setBusy(true);
       await document.fonts.ready;
-      const dim = back ? {width:A4_W,height:A4_H,dpi:A4_DPI} : sizeSettings();
-      progress(.25, 'Создание PNG…', back ? 'Лист А4 · 300 DPI' : `${dim.width} × ${dim.height} px`);
-      const canvas = back ? createA4Canvas(person, person) : createBadgeCanvas(person, dim.width, dim.height);
+      const dim = sizeSettings();
+      progress(.25, 'Создание PNG…', `${dim.width} × ${dim.height} px`);
+      const canvas = applyMirrorIfNeeded(createBadgeCanvas(person, dim.width, dim.height));
       const blob = await canvasToPng(canvas, dim.dpi);
-      downloadBlob(blob, filename(person, back ? '_А4_2шт' : ''));
+      downloadBlob(blob, filename(person));
       progress(1, 'Готово', 'PNG сохранён');
-      toast(back ? 'Лист А4 с двумя номерами скачан.' : 'PNG сохранён.');
+      remindMirrorIfNeeded('PNG сохранён');
     } catch (e) { console.error(e); toast(e.message, true); }
     finally { setBusy(false); }
   }
 
-  async function exportBatch(back = false) {
+  async function exportDouble() {
+    const [top, bottom] = doublePersons();
+    if (!isComplete(top) || !isComplete(bottom)) { toast('Заполните данные для двух участников.', true); return; }
+    try {
+      setBusy(true);
+      await document.fonts.ready;
+      progress(.25, 'Создание PNG…', 'Лист А4 · 300 DPI');
+      const canvas = applyMirrorIfNeeded(createA4Canvas(top, bottom));
+      const blob = await canvasToPng(canvas, A4_DPI);
+      downloadBlob(blob, `A4_${safePart(top.number)}-${safePart(bottom.number)}.png`);
+      progress(1, 'Готово', 'PNG сохранён');
+      remindMirrorIfNeeded('PNG листа А4 сохранён');
+    } catch (e) { console.error(e); toast(e.message, true); }
+    finally { setBusy(false); }
+  }
+
+  async function exportBatch() {
     if (typeof JSZip === 'undefined') { toast('Не загружена встроенная библиотека ZIP.',true); return; }
     const rows = state.rows.map(cleanPerson).filter(isComplete);
     if (!rows.length) { toast('Заполните таблицу: нужны номер и фамилия или имя.',true); return; }
     try {
-      const dim = back ? {width:A4_W,height:A4_H,dpi:A4_DPI} : sizeSettings();
-      const mode = back ? a4LayoutMode() : 'duplicate';
       state.cancel = false; setBusy(true);
       await document.fonts.ready;
       const zip = new JSZip();
-      const names = new Map();
-      const totalItems = back && mode === 'pair' ? Math.ceil(rows.length / 2) : rows.length;
-      for (let i=0; i<totalItems; i++) {
+      const totalSheets = Math.ceil(rows.length / 2);
+      for (let i=0; i<totalSheets; i++) {
         if (state.cancel) { toast('Создание архива отменено.'); return; }
-        let canvas, basename;
-        if (back && mode === 'pair') {
-          const top = rows[i * 2];
-          const bottom = rows[i * 2 + 1] || rows[i * 2];
-          canvas = createA4Canvas(top, bottom);
-          const topMark = normalize(top.number) || String(i * 2 + 1);
-          const bottomMark = normalize((rows[i * 2 + 1] || top).number) || String(Math.min(i * 2 + 2, rows.length));
-          basename = `A4_${String(i + 1).padStart(3,'0')}_${safePart(topMark)}-${safePart(bottomMark)}.png`;
-        } else {
-          const p = rows[i];
-          canvas = back ? createA4Canvas(p, p) : createBadgeCanvas(p, dim.width, dim.height);
-          basename = filename(p, back ? '_А4_2шт' : '');
-          const duplicated = names.get(basename) || 0;
-          names.set(basename, duplicated + 1);
-          basename = duplicated ? basename.replace(/\.png$/, `_${duplicated+1}.png`) : basename;
-        }
-        const blob = await canvasToPng(canvas, dim.dpi);
-        zip.file(basename, blob, {binary:true});
+        const top = rows[i * 2];
+        const bottom = rows[i * 2 + 1];
+        const canvas = applyMirrorIfNeeded(createA4Canvas(top, bottom || {number:'',surname:'',name:''}));
+        const blob = await canvasToPng(canvas, A4_DPI);
+        const topMark = safePart(normalize(top.number) || String(i * 2 + 1));
+        const bottomMark = bottom ? safePart(normalize(bottom.number) || String(i * 2 + 2)) : 'single';
+        zip.file(`A4_${String(i + 1).padStart(3,'0')}_${topMark}-${bottomMark}.png`, blob, {binary:true});
         const done = i + 1;
-        const detail = back && mode === 'pair'
-          ? `${done} из ${totalItems} листов А4`
-          : `${done} из ${totalItems}`;
-        progress(done/totalItems*.88,'Создание PNG…',detail);
+        progress(done/totalSheets*.88,'Создание PNG…',`${done} из ${totalSheets} листов А4`);
         if (i%2 === 0) await new Promise(resolve => setTimeout(resolve,0));
       }
       if (state.cancel) { toast('Создание архива отменено.'); return; }
       const zipBlob = await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true}, metadata => {
-        progress(.88+metadata.percent*.0012,'Упаковка ZIP…',`${totalItems} ${back && mode === 'pair' ? plural(totalItems,'лист','листа','листов') : 'файлов PNG'}`);
+        progress(.88+metadata.percent*.0012,'Упаковка ZIP…',`${totalSheets} ${plural(totalSheets,'лист','листа','листов')}`);
       });
       if (state.cancel) { toast('Создание архива отменено.'); return; }
-      const zipName = back
-        ? `НОМЕРА_А4_${mode === 'pair' ? 'ПО_2_НА_ЛИСТЕ_' : 'НА_СПИНУ_'}${totalItems}.zip`
-        : `НОМЕРА_${rows.length}_шт.zip`;
-      downloadBlob(zipBlob, zipName);
-      const resultText = back && mode === 'pair'
-        ? `Скачан ZIP: ${totalItems} ${plural(totalItems,'лист','листа','листов')} А4, по 2 номера на лист.`
-        : `Скачан ZIP: ${totalItems} ${plural(totalItems,'PNG','PNG','PNG')}.`;
-      toast(resultText);
+      downloadBlob(zipBlob, `НОМЕРА_А4_ПО_2_НА_ЛИСТЕ_${totalSheets}.zip`);
+      remindMirrorIfNeeded(`Скачан ZIP: ${totalSheets} ${plural(totalSheets,'лист','листа','листов')} А4`);
     } catch (e) { console.error(e); toast('Ошибка создания архива: '+e.message,true); }
     finally { state.cancel = false; setBusy(false); }
   }
 
-  function printCurrent() {
-    const p = cleanPerson(currentPerson());
-    if (!isComplete(p)) { toast('Сначала укажите номер и фамилию или имя.', true); return; }
-    // Вызов окна непосредственно из нажатия кнопки, чтобы блокировщики не мешали печати.
-    const pop = window.open('', '_blank');
-    if (!pop) { toast('Разрешите всплывающие окна для печати.', true); return; }
-    try {
-      const copies = $('printLayout').value === 'two' ? 2 : 1;
-      const img = createPrintCanvas(p,copies).toDataURL('image/png');
-      pop.document.open();
-      pop.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Печать — '+ escapeHTML(p.number) +'</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;width:210mm;height:297mm;background:white}img{display:block;width:210mm;height:297mm;object-fit:contain;print-color-adjust:exact;-webkit-print-color-adjust:exact}@media screen{body{margin:10px auto;box-shadow:0 6px 40px #3334}}</style></head><body><img alt="Лист А4 для печати" src="'+img+'"><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
-      pop.document.close();
-    } catch (e) { pop.close(); toast('Не удалось открыть печать: '+e.message,true); }
+  async function exportCurrent() {
+    if (state.mode === 'single') return exportSingle();
+    if (state.mode === 'double') return exportDouble();
+    return exportBatch();
   }
-  function escapeHTML(s) { return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
 
   function scheduleSave() {
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(() => {
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify({single:state.single, rows:state.rows.slice(0,3000), selectedRow:state.selectedRow, sizePreset:$('sizePreset').value,customWidth:$('customWidth').value,customHeight:$('customHeight').value,customUnit:$('customUnit').value,lockRatio:$('lockRatio').checked,dpi:$('dpiSelect').value,a4LayoutMode:$('a4LayoutMode').value}));
-      } catch (_) { /* Локальное хранение может быть отключено. */ }
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          single:state.single,
+          doubleTop:state.doubleTop,
+          doubleBottom:state.doubleBottom,
+          rows:state.rows.slice(0,3000),
+          selectedRow:state.selectedRow,
+          sizePreset:$('sizePreset').value,
+          customWidth:$('customWidth').value,
+          customHeight:$('customHeight').value,
+          customUnit:$('customUnit').value,
+          lockRatio:$('lockRatio').checked,
+          dpi:$('dpiSelect').value,
+          mirror:mirrorEnabled()
+        }));
+      } catch (_) { }
     }, 350);
   }
   function restoreDraft() {
@@ -678,6 +741,18 @@
         $('singleSurname').value = state.single.surname;
         $('singleName').value = state.single.name;
       }
+      if (draft.doubleTop && typeof draft.doubleTop === 'object') {
+        Object.assign(state.doubleTop, cleanPerson(draft.doubleTop));
+        $('double1Number').value = state.doubleTop.number;
+        $('double1Surname').value = state.doubleTop.surname;
+        $('double1Name').value = state.doubleTop.name;
+      }
+      if (draft.doubleBottom && typeof draft.doubleBottom === 'object') {
+        Object.assign(state.doubleBottom, cleanPerson(draft.doubleBottom));
+        $('double2Number').value = state.doubleBottom.number;
+        $('double2Surname').value = state.doubleBottom.surname;
+        $('double2Name').value = state.doubleBottom.name;
+      }
       if (Array.isArray(draft.rows) && draft.rows.length) state.rows = draft.rows.slice(0,3000).map(cleanPerson);
       state.selectedRow = Math.max(0, Math.min(Number(draft.selectedRow) || 0,state.rows.length-1));
       if (['original','double','print100','print150','custom'].includes(draft.sizePreset)) $('sizePreset').value = draft.sizePreset;
@@ -685,14 +760,18 @@
       if (['mm','px'].includes(draft.customUnit)) $('customUnit').value = draft.customUnit;
       if (draft.lockRatio !== undefined) $('lockRatio').checked = Boolean(draft.lockRatio);
       if (['150','240','300','600'].includes(draft.dpi)) $('dpiSelect').value = draft.dpi;
-      if (['duplicate','pair'].includes(draft.a4LayoutMode)) $('a4LayoutMode').value = draft.a4LayoutMode;
-    } catch (_) { /* Повреждённый или запрещённый localStorage не мешает работе. */ }
+      if (draft.mirror !== undefined) $('mirrorToggle').checked = Boolean(draft.mirror);
+    } catch (_) { }
   }
 
   function wireEvents() {
     for (const [id,key] of [['singleNumber','number'],['singleSurname','surname'],['singleName','name']]) {
       $(id).addEventListener('input', e => { state.single[key] = e.target.value; queuePreview(); scheduleSave(); });
     }
+    for (const [id,target,key] of [['double1Number','doubleTop','number'],['double1Surname','doubleTop','surname'],['double1Name','doubleTop','name'],['double2Number','doubleBottom','number'],['double2Surname','doubleBottom','surname'],['double2Name','doubleBottom','name']]) {
+      $(id).addEventListener('input', e => { state[target][key] = e.target.value; queuePreview(); scheduleSave(); });
+    }
+    $('doubleTab').addEventListener('click', () => modeChange('double'));
     $('singleTab').addEventListener('click', () => modeChange('single'));
     $('batchTab').addEventListener('click', () => modeChange('batch'));
     $('fileInput').addEventListener('change', e => importFile(e.target.files[0]));
@@ -718,11 +797,9 @@
     $('customHeight').addEventListener('input',()=>changeCustomDimension('customHeight'));
     $('customUnit').addEventListener('change',changeUnits);
     $('lockRatio').addEventListener('change',updateDimensions);
-    $('a4LayoutMode').addEventListener('change',scheduleSave);
-    $('downloadMain').addEventListener('click',()=>state.mode==='single'?exportSingle(false):exportBatch(false));
-    $('downloadA4').addEventListener('click',()=>state.mode==='single'?exportSingle(true):exportBatch(true));
+    $('mirrorToggle').addEventListener('change',()=>{queuePreview();scheduleSave();});
+    $('downloadMain').addEventListener('click',exportCurrent);
     $('cancelBatch').addEventListener('click',()=>{state.cancel = true;$('progressLabel').textContent='Отмена…';});
-    $('printBtn').addEventListener('click',printCurrent);
     $('showHelp').addEventListener('click',()=> $('helpDialog').showModal());
     $('closeHelp').addEventListener('click',()=> $('helpDialog').close());
     $('dialogGotIt').addEventListener('click',()=> $('helpDialog').close());
@@ -745,7 +822,7 @@
     restoreDraft();
     wireEvents();
     $('customUnit').dataset.previous = $('customUnit').value;
-    drawRows();updateDimensions();modeChange('single');
+    drawRows();updateDimensions();modeChange('double');
     try {
       [assets.background,assets.originalNumber,assets.originalName] = await Promise.all([
         loadAsset('assets/template-background.png'),loadAsset('assets/number-3544.png'),loadAsset('assets/name-original.png')
